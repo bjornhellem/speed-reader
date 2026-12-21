@@ -1,0 +1,18 @@
+[package]
+name = "speed-reader"
+version = "0.1.0"
+description = "One word at a time, from pasted text or a web page"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "charset", "http2", "gzip", "brotli"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true
