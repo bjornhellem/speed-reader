@@ -1,5 +1,6 @@
-# Builds the Windows installer. Run it from the Actions tab ("Run workflow"),
-# or push a tag like v0.2.0. The installer is under the run's Artifacts.
+# Builds the Windows installer and a universal macOS app (Apple Silicon and
+# Intel). Run it from the Actions tab ("Run workflow"), or push a tag like
+# v0.2.0. Both are under the run's Artifacts.
 name: Build
 
 on:
@@ -37,4 +38,34 @@ jobs:
         with:
           name: speed-reader-windows
           path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - run: npm ci
+
+      # Unsigned: signed ad hoc only, so macOS asks before the first launch
+      - name: Build universal app
+        run: npx tauri build --target universal-apple-darwin --bundles dmg
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: speed-reader-macos
+          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
