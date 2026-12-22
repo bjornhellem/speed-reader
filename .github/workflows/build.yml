@@ -1,5 +1,5 @@
-# Builds the Windows installer and a universal macOS app (Apple Silicon and
-# Intel). Run it from the Actions tab ("Run workflow"), or push a tag like
+# Builds the Windows installer and the macOS app (Apple Silicon only).
+# Run it from the Actions tab ("Run workflow"), or push a tag like
 # v0.2.0. Both are under the run's Artifacts; a tag also publishes them to Releases.
 name: Build
 
@@ -64,8 +64,6 @@ jobs:
           cache: npm
 
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -74,13 +72,13 @@ jobs:
       - run: npm ci
 
       # Unsigned: signed ad hoc only, so macOS asks before the first launch
-      - name: Build universal app
-        run: npx tauri build --target universal-apple-darwin --bundles dmg
+      - name: Build app
+        run: npx tauri build --target aarch64-apple-darwin --bundles dmg
 
       - uses: actions/upload-artifact@v7
         with:
           name: speed-reader-macos
-          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          path: src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
 
       # Whichever job finishes first creates the release; the other adds to it
@@ -91,4 +89,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Speed Reader $GITHUB_REF_NAME" --generate-notes || true
-          gh release upload "$GITHUB_REF_NAME" src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg --clobber
+          gh release upload "$GITHUB_REF_NAME" src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg --clobber
