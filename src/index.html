@@ -9,10 +9,13 @@
 /* VOICE: calm, precise instrument; nothing competes with the word.
    IDEA: a railway departure board — one line, one fixed reading point.
    PICTURE: the reader stage itself, word pinned on a red focus line.
-   COLOUR and TYPE: black ground, orange frames and focus letter, white text; Archivo.
+   COLOUR and TYPE: black or white ground, one theme colour (orange by default) for
+   frames and focus letter, plain text; Archivo.
    LAYOUT: stage on top full width, transport controls, then text + settings. */
-/* Theme: black background, orange for every frame, line and control, white text. */
-:root{color-scheme:dark;--bg:#000;--ink:#fff;--mute:#b3b3b3;--accent:#ff9f0a;--line:#ff9f0a;--panel:#141414;--tint:rgba(255,159,10,.16)}
+/* Theme: one colour for every frame, line and control. applyTheme() sets --accent,
+   --accent-text (small text) and --on-accent (text on a filled button). */
+:root{color-scheme:dark;--bg:#000;--ink:#fff;--mute:#b3b3b3;--panel:#141414;--accent:#ff9f0a;--accent-text:#ff9f0a;--on-accent:#000;--line:var(--accent);--tint:color-mix(in srgb,var(--accent) 16%,transparent)}
+:root[data-mode=light]{color-scheme:light;--bg:#fff;--ink:#000;--mute:#595959;--panel:#f4f4f4}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1240px;margin:0 auto}
@@ -24,10 +27,10 @@ button,select{font:inherit;color:inherit}
 .url{display:flex;gap:10px}
 .url input{flex:1;min-height:44px;padding:0 12px;font:inherit;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:0}
 .url input::placeholder,textarea::placeholder{color:var(--mute)}
-.msg{min-height:1.5em;margin:6px 0 10px}.msg.err{color:var(--accent)}
+.msg{min-height:1.5em;margin:6px 0 10px}.msg.err{color:var(--accent-text)}
 .btn:disabled{opacity:.5;cursor:progress}
 .btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#000;min-width:120px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);min-width:120px}
 .stage{position:relative;margin-top:20px;height:clamp(200px,32vh,300px);border-block:2px solid var(--accent);display:grid;place-items:center;overflow:hidden;user-select:none;cursor:pointer}
 .word{display:grid;grid-template-columns:1fr auto 1fr;width:100%;font-weight:600;font-size:var(--fs,56px);line-height:1;white-space:pre;letter-spacing:.01em}
 .word .l{text-align:right}.word .f{color:var(--accent)}.word .r{text-align:left}
@@ -54,6 +57,20 @@ textarea{width:100%;min-height:240px;padding:14px;font:16px/1.5 Archivo,system-u
 .set .val{float:right;font-weight:400;color:var(--mute);font-variant-numeric:tabular-nums}
 .chk{display:flex!important;align-items:center;gap:10px;font-weight:500!important;min-height:32px}
 .chk input{width:20px;height:20px;accent-color:var(--accent)}
+.set fieldset{border:0;margin:0;padding:0}
+.set legend{padding:0;margin-bottom:6px;font-weight:600}
+.seg{display:flex}
+.set .seg label{position:relative;flex:1;display:grid;place-items:center;min-height:44px;border:1.5px solid var(--accent);cursor:pointer}
+.seg label+label{border-left:0}
+.seg label:hover{background:var(--tint)}
+.seg label:has(:checked){background:var(--accent);color:var(--on-accent)}
+.seg input,.sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.sws{display:flex;flex-wrap:wrap;gap:10px}
+.set .sw{position:relative;display:block;width:36px;height:36px;background:var(--c);border:3px solid var(--bg);outline:1.5px solid var(--mute)}
+.set .sw:has(:checked),.set .sw.on{outline:3px solid var(--ink)}
+.sw.custom{background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+.sw.custom.on{background:var(--c)}
+.seg label:has(:focus-visible),.set .sw:has(:focus-visible){outline:3px solid var(--accent);outline-offset:3px}
 .keys{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px;line-height:1.9}
 kbd{font:600 12px Archivo,sans-serif;border:1px solid var(--line);padding:1px 6px;background:var(--panel)}
 @media(max-width:600px){.stat{margin-left:0;width:100%}.btn.primary{flex:1}}
@@ -110,6 +127,19 @@ body.reading .pl{display:block}
   </section>
   <section class="set">
     <h2>Settings</h2>
+    <fieldset>
+      <legend>Appearance</legend>
+      <div class="seg">
+        <label><input type="radio" name="mode" value="dark" checked>Dark</label>
+        <label><input type="radio" name="mode" value="light">Light</label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Theme color</legend>
+      <div class="sws" id="colors">
+        <label class="sw custom" id="customSw" title="Choose your own"><input type="color" id="custom" aria-label="Choose your own color"></label>
+      </div>
+    </fieldset>
     <label>Speed <span class="val" id="wpmV"></span><input type="range" id="wpm" min="100" max="1000" step="25" value="300"></label>
     <label>Word size <span class="val" id="fsV"></span><input type="range" id="fs" min="28" max="96" step="2" value="56"></label>
     <label class="chk"><input type="checkbox" id="guideOn" checked> Show focus guide line</label>
@@ -123,9 +153,9 @@ body.reading .pl{display:block}
 {
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('sr.'+k);return v===null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('sr.'+k,JSON.stringify(v))}catch{}}};
-const SAMPLE="Speed reading with a fixed focus point works by showing one word at a time in the same place, so your eyes never have to move across the line. The orange letter marks the optimal recognition point, slightly left of the middle of each word, where the brain identifies a word fastest.\n\nKeep your eyes on the orange guide line and let the words come to you. Start around 300 words per minute, then raise the speed with the up arrow as it starts to feel comfortable. Longer words and the ends of sentences get a little extra time automatically.";
+const SAMPLE="Speed reading with a fixed focus point works by showing one word at a time in the same place, so your eyes never have to move across the line. The colored letter marks the optimal recognition point, slightly left of the middle of each word, where the brain identifies a word fastest.\n\nKeep your eyes on the guide line and let the words come to you. Start around 300 words per minute, then raise the speed with the up arrow as it starts to feel comfortable. Longer words and the ends of sentences get a little extra time automatically.";
 let words=[],i=0,timer=null,playing=false,ramp=0;
-const st={wpm:store.get('wpm',300),fs:store.get('fs',56),guide:store.get('guide',true),pause:store.get('pause',true),ramp:store.get('ramp',true)};
+const st={wpm:store.get('wpm',300),fs:store.get('fs',56),guide:store.get('guide',true),pause:store.get('pause',true),ramp:store.get('ramp',true),mode:store.get('mode','dark'),color:store.get('color','#ff9f0a')};
 
 function tokenize(t){
   const out=[];
@@ -216,6 +246,46 @@ function applySettings(){
   $('pauseOn').checked=st.pause;$('rampOn').checked=st.ramp;
   for(const k in st)store.set(k,st[k]);updStat();
 }
+
+/* Theme. The chosen colour is moved towards black or white only as far as needed
+   to stay readable on the background, so any colour works in both modes. */
+const COLORS=[['Orange','#ff9f0a'],['Red','#ff453a'],['Pink','#ff5c9a'],['Purple','#b46cff'],['Blue','#3d9bff'],['Teal','#2cc9c0'],['Green','#3fcf5f'],['Yellow','#ffd60a']];
+const rgb=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16));
+const lum=c=>c.map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,k)=>a+v*[.2126,.7152,.0722][k],0);
+const contrast=(a,b)=>{const[x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return(x+.05)/(y+.05)};
+function readable(c,light,min){
+  const bg=light?[255,255,255]:[0,0,0],to=light?0:255;
+  let out=c;
+  for(let k=1;k<=50&&contrast(out,bg)<min;k++)out=c.map(v=>Math.round(v+(to-v)*k/50));
+  return out;
+}
+function applyTheme(){
+  if(!/^#[0-9a-f]{6}$/i.test(st.color))st.color=COLORS[0][1];
+  const light=st.mode==='light',root=document.documentElement,css=c=>`rgb(${c})`;
+  const accent=readable(rgb(st.color),light,3);
+  root.dataset.mode=light?'light':'dark';
+  root.style.setProperty('--accent',css(accent));
+  root.style.setProperty('--accent-text',css(readable(accent,light,4.5)));
+  root.style.setProperty('--on-accent',contrast(accent,[0,0,0])>=contrast(accent,[255,255,255])?'#000':'#fff');
+  document.querySelectorAll('[name=mode]').forEach(e=>e.checked=(e.value==='light')===light);
+  let preset=false;
+  document.querySelectorAll('[name=color]').forEach(e=>{e.checked=e.value===st.color;preset||=e.checked});
+  $('custom').value=st.color;$('customSw').classList.toggle('on',!preset);
+  $('customSw').style.setProperty('--c',st.color);
+  store.set('mode',st.mode);store.set('color',st.color);
+  // In the app, the title bar follows along
+  const win=window.__TAURI__?.window?.getCurrentWindow();
+  win?.setTheme(light?'light':'dark').catch(console.error);
+  win?.setBackgroundColor(light?'#ffffff':'#000000').catch(console.error);
+}
+for(const[name,hex]of COLORS){
+  const l=document.createElement('label'),e=document.createElement('input');
+  l.className='sw';l.title=name;l.style.setProperty('--c',hex);
+  e.type='radio';e.name='color';e.value=hex;e.setAttribute('aria-label',name);
+  l.append(e);$('customSw').before(l);
+}
+$('colors').oninput=e=>{st.color=e.target.value;applyTheme()};
+document.querySelectorAll('[name=mode]').forEach(e=>e.onchange=()=>{st.mode=e.value;applyTheme()});
 function setWpm(v){st.wpm=Math.max(100,Math.min(1000,v));applySettings()}
 
 /* Fetching a web page: Rust downloads it (the web view may not read other
@@ -338,7 +408,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()});
 
-applySettings();
+applyTheme();applySettings();
 const t=store.get('text',SAMPLE);$('txt').value=t;load(t,store.get('pos',0));
 }
 </script>
