@@ -15,4 +15,6 @@ npx tauri build --bundles nsis   # Windows: src-tauri/target/release/bundle/nsis
 
 The Windows installer and a universal macOS `.dmg` are also built by GitHub Actions: open the Actions tab,
 choose **Build**, then **Run workflow**, or push a tag such as `v0.2.0`.
-Both are under the finished run's **Artifacts**.
+Both are under the finished run's **Artifacts**. A tag also publishes them under
+**Releases**; first set the same version in `src-tauri/tauri.conf.json` and
+`src-tauri/Cargo.toml`.
